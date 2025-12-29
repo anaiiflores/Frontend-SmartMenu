@@ -1,6 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const Color primaryGreen = Color.fromARGB(255, 11, 153, 101);
+const Color softGreen = Color.fromARGB(255, 220, 245, 236);
+
+// 🎨 Colores que pediste
+const Color inputGreyText = Color(0xFF5A5565); // labels / textos suaves
+const Color emojiGrey = Color(0xFFC9CDD5); // emojis en gris
+const Color recoTextBlue = Color(0xFF1B44BF); // texto recomendación
+const Color recoBg = Color(0xFFEFF6FF); // fondo recomendación
+const Color recoBorder = Color(
+  0xFFBFD7FF,
+); // borde (lo dejo similar al que ya usabas)
+
 class PersonalDataScreen extends StatefulWidget {
   const PersonalDataScreen({super.key});
 
@@ -18,13 +30,6 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
   double? _bmi;
   double? _calories;
 
-  String? _ageError;
-  String? _weightError;
-  String? _heightError;
-
-  bool _submitted = false;
-  bool _resultsVisible = false; // << NUEVO: para ocultar/mostrar resultados
-
   final Map<String, double> _activityFactors = {
     'Bajo (poco o nada)': 1.2,
     'Ligero (ejercicio 1-3 día)': 1.375,
@@ -36,6 +41,10 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
   void initState() {
     super.initState();
     _loadSavedData();
+
+    _ageCtrl.addListener(_autoCalculate);
+    _weightCtrl.addListener(_autoCalculate);
+    _heightCtrl.addListener(_autoCalculate);
   }
 
   @override
@@ -56,7 +65,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
       activityLevel =
           prefs.getString('activity') ?? 'Ligero (ejercicio 1-3 día)';
     });
-    _calculate();
+    _autoCalculate();
   }
 
   Future<void> _saveData() async {
@@ -68,70 +77,45 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     await prefs.setString('activity', activityLevel);
   }
 
-  void _calculate() {
-    final String ageText = _ageCtrl.text.trim();
-    final String weightText = _weightCtrl.text.trim();
-    final String heightText = _heightCtrl.text.trim();
-
-    bool hasError = false;
-
-    if (_submitted) {
-      setState(() {
-        _ageError = null;
-        _weightError = null;
-        _heightError = null;
-      });
-    }
-
-    if (_submitted) {
-      if (ageText.isEmpty || int.tryParse(ageText) == null) {
-        setState(() => _ageError = 'Ingresa una edad válida');
-        hasError = true;
-      }
-      if (weightText.isEmpty ||
-          double.tryParse(weightText.replaceAll(',', '.')) == null) {
-        setState(() => _weightError = 'Ingresa un peso válido');
-        hasError = true;
-      }
-      if (heightText.isEmpty ||
-          double.tryParse(heightText.replaceAll(',', '.')) == null) {
-        setState(() => _heightError = 'Ingresa una altura válida');
-        hasError = true;
-      }
-    }
-
-    if (hasError) {
+  void _autoCalculate() {
+    if (_ageCtrl.text.trim().isEmpty ||
+        _weightCtrl.text.trim().isEmpty ||
+        _heightCtrl.text.trim().isEmpty) {
       setState(() {
         _bmi = null;
         _calories = null;
-        _resultsVisible = false;
       });
       return;
     }
 
-    if (ageText.isEmpty || weightText.isEmpty || heightText.isEmpty) return;
+    final age = int.tryParse(_ageCtrl.text.trim());
+    final weight = double.tryParse(
+      _weightCtrl.text.trim().replaceAll(',', '.'),
+    );
+    final heightCm = double.tryParse(
+      _heightCtrl.text.trim().replaceAll(',', '.'),
+    );
 
-    double weight = double.parse(weightText.replaceAll(',', '.'));
-    double heightCm = double.parse(heightText.replaceAll(',', '.'));
-    int age = int.parse(ageText);
-
-    final double heightM = heightCm / 100.0;
-    final double bmi = weight / (heightM * heightM);
-
-    double bmr;
-    if (selectedGender == "Mujer") {
-      bmr = 10 * weight + 6.25 * heightCm - 5 * age - 161;
-    } else {
-      bmr = 10 * weight + 6.25 * heightCm - 5 * age + 5;
+    if (age == null || weight == null || heightCm == null || heightCm == 0) {
+      setState(() {
+        _bmi = null;
+        _calories = null;
+      });
+      return;
     }
 
-    final double factor = _activityFactors[activityLevel] ?? 1.375;
-    final double calories = (bmr * factor);
+    final heightM = heightCm / 100;
+    final bmi = weight / (heightM * heightM);
+
+    double bmr = selectedGender == "Mujer"
+        ? 10 * weight + 6.25 * heightCm - 5 * age - 161
+        : 10 * weight + 6.25 * heightCm - 5 * age + 5;
+
+    final calories = bmr * (_activityFactors[activityLevel] ?? 1.375);
 
     setState(() {
       _bmi = double.parse(bmi.toStringAsFixed(1));
       _calories = double.parse(calories.toStringAsFixed(0));
-      _resultsVisible = true; // << MOSTRAR RESULTADOS
     });
 
     _saveData();
@@ -139,43 +123,54 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
 
   String _bmiCategory(double bmi) {
     if (bmi < 18.5) return "Peso insuficiente";
-    if (bmi < 25.0) return "Peso normal (18.5 - 24.9)";
-    if (bmi < 30.0) return "Sobrepeso (25.0 - 29.9)";
-    return "Obesidad (≥ 30)";
+    if (bmi < 25) return "Peso normal";
+    if (bmi < 30) return "Sobrepeso";
+    return "Obesidad";
+  }
+
+  Color _bmiColor(double bmi) {
+    if (bmi < 18.5) return Colors.orange;
+    if (bmi < 25) return primaryGreen;
+    if (bmi < 30) return Colors.deepOrange;
+    return Colors.red;
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool showResults = _bmi != null && _calories != null;
+
     return Scaffold(
       backgroundColor: const Color(0xFFE8F9F5),
+
+      /// 🔝 CABECERA GRANDE (igual)
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(130),
         child: Container(
           decoration: const BoxDecoration(
-            color: Color(0xFF00C6A7),
+            color: primaryGreen,
             borderRadius: BorderRadius.only(
               bottomLeft: Radius.circular(40),
               bottomRight: Radius.circular(40),
             ),
           ),
-          child: SafeArea(
+          child: const SafeArea(
             child: Padding(
-              padding: const EdgeInsets.only(left: 24, top: 30),
+              padding: EdgeInsets.only(left: 24, top: 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
+                children: [
                   Text(
                     "Tus datos personales",
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 26,
+                      fontSize: 28,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   SizedBox(height: 6),
                   Text(
                     "Para personalizar tu experiencia",
-                    style: TextStyle(color: Colors.white70, fontSize: 15),
+                    style: TextStyle(color: Colors.white70),
                   ),
                 ],
               ),
@@ -183,234 +178,414 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
           ),
         ),
       ),
+
+      /// ✅ sin padding global para controlar mejor la parte de arriba
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
         child: Column(
           children: [
-            _numberInput("Edad", "años", _ageCtrl, _ageError),
-            const SizedBox(height: 12),
-            _numberInput("Peso", "kg", _weightCtrl, _weightError),
-            const SizedBox(height: 12),
-            _numberInput("Altura", "cm", _heightCtrl, _heightError),
-            const SizedBox(height: 16),
-            const Text("Género", style: TextStyle(fontSize: 16)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                _genderButton("Mujer"),
-                const SizedBox(width: 10),
-                _genderButton("Hombre"),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              "Nivel de actividad física",
-              style: TextStyle(fontSize: 16),
-            ),
             const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              value: activityLevel,
-              items: _activityFactors.keys
-                  .map(
-                    (k) => DropdownMenuItem(
-                      value: k,
-                      child: Text(k, style: const TextStyle(fontSize: 14)),
+
+            /// ✅ MENSAJE SOLO 1 VEZ ARRIBA (más estrecho)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _recommendationCard(),
+            ),
+
+            const SizedBox(height: 14),
+
+            /// ✅ FORM
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: _formCard(),
+            ),
+
+            const SizedBox(height: 20),
+
+            /// ✅ RESULTADOS (ocupan todo el ancho disponible del contenido)
+            if (showResults) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _bmiCard(),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _caloriesCard(),
+              ),
+              const SizedBox(height: 25),
+
+              /// ✅ BOTÓN CONTINUAR al final
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryGreen,
+                    minimumSize: const Size(double.infinity, 55),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                  )
-                  .toList(),
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: const Color(0xFFF7F7F7),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-              ),
-              onChanged: (v) =>
-                  setState(() => activityLevel = v ?? activityLevel),
-            ),
-            const SizedBox(height: 20),
-
-            // ---------------------------
-            // BOTÓN: VER MI IMC
-            // ---------------------------
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF00C6A7),
-                minimumSize: const Size(double.infinity, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              onPressed: () {
-                setState(() => _submitted = true);
-                _calculate();
-              },
-              child: const Text(
-                "Ver mi IMC",
-                style: TextStyle(fontSize: 16, color: Colors.white),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            if (_resultsVisible && _bmi != null) _bmiCard(),
-            const SizedBox(height: 12),
-            if (_resultsVisible && _calories != null) _caloriesCard(),
-
-            const SizedBox(height: 25),
-
-            // ---------------------------
-            // BOTÓN CONTINUAR (solo si hay resultados)
-            // ---------------------------
-            if (_resultsVisible)
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF00C6A7),
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/account_type');
+                  },
+                  child: const Text(
+                    "Continuar",
+                    style: TextStyle(color: Colors.white, fontSize: 16),
                   ),
                 ),
-                onPressed: () {
-                  Navigator.pushNamed(context, '/account_type');
-                },
-                child: const Text(
-                  "Continuar",
-                  style: TextStyle(fontSize: 16, color: Colors.white),
-                ),
               ),
+              const SizedBox(height: 25),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _numberInput(
-    String label,
-    String suffix,
-    TextEditingController ctrl,
-    String? error,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        TextField(
-          controller: ctrl,
-          keyboardType: TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: label,
-            suffixText: suffix,
-            prefixIcon: const Icon(Icons.calendar_today, color: Colors.grey),
-            filled: true,
-            fillColor: const Color(0xFFF7F7F7),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 12,
-              vertical: 12,
-            ),
-          ),
-        ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4, left: 4),
-            child: Text(
-              error,
-              style: const TextStyle(color: Colors.red, fontSize: 12),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _genderButton(String text) {
-    final bool selected = selectedGender == text;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() => selectedGender = text);
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFF00C6A7) : Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF00C6A7), width: 2),
-          ),
-          child: Center(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 15,
-                color: selected ? Colors.white : const Color(0xFF00C6A7),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _bmiCard() {
-    final double bmiValue = _bmi ?? 0;
-    final String category = _bmiCategory(bmiValue);
-    final bool isHealthy = bmiValue >= 18.5 && bmiValue < 25.0;
-
+  // ================= FORM =================
+  Widget _formCard() {
     return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 4)),
+          BoxShadow(color: Color.fromARGB(31, 60, 60, 60), blurRadius: 6),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _input("Edad", "años", Icons.cake, _ageCtrl),
+          const SizedBox(height: 15),
+          _input("Peso", "kg", Icons.monitor_weight, _weightCtrl),
+          const SizedBox(height: 15),
+          _input("Altura", "cm", Icons.height, _heightCtrl),
+          const SizedBox(height: 20),
+
           const Text(
-            "Tu Índice de Masa Corporal (IMC)",
-            style: TextStyle(fontSize: 14, color: Colors.black54),
+            "Género",
+            style: TextStyle(
+              color: primaryGreen,
+              fontWeight: FontWeight.normal,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+
           Row(
             children: [
+              _genderButton("Mujer", "👩"),
+              const SizedBox(width: 10),
+              _genderButton("Hombre", "👨"),
+            ],
+          ),
+
+          const SizedBox(height: 20),
+          const Text(
+            "Nivel de actividad física",
+            style: TextStyle(
+              color: primaryGreen,
+              fontWeight: FontWeight.normal,
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          /// ⬇️ AQUÍ ESTÁ EL CAMBIO
+          DropdownButtonFormField<String>(
+            value: activityLevel,
+
+            // 👉 TEXTO SELECCIONADO
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              color: Color(0xFF1A1A1A),
+            ),
+
+            items: _activityFactors.keys
+                .map(
+                  (k) => DropdownMenuItem<String>(
+                    value: k,
+                    child: Text(
+                      k,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w400,
+                        color: Color.fromARGB(255, 66, 66, 66), // gris suave
+                      ),
+                    ),
+                  ),
+                )
+                .toList(),
+
+            decoration: _dropdownStyle(),
+            onChanged: (v) {
+              if (v == null) return;
+              setState(() => activityLevel = v);
+              _autoCalculate();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _input(
+    String label,
+    String suffix,
+    IconData icon,
+    TextEditingController ctrl,
+  ) {
+    return TextField(
+      controller: ctrl,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(
+        color: Color.fromARGB(
+          255,
+          66,
+          66,
+          66,
+        ), // ✅ letras dentro (input) negras
+        fontWeight: FontWeight.w400,
+      ),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: inputGreyText), // ✅ gris suave
+        suffixText: suffix,
+        suffixStyle: const TextStyle(color: inputGreyText), // ✅ gris suave
+        prefixIcon: Icon(icon, color: inputGreyText), // ✅ icono gris suave
+        floatingLabelStyle: const TextStyle(color: primaryGreen),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: primaryGreen, width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFE6E6E6)),
+        ),
+        filled: true,
+        fillColor: Colors.white,
+      ),
+    );
+  }
+
+  InputDecoration _dropdownStyle() {
+    return InputDecoration(
+      filled: true,
+      fillColor: Colors.white,
+
+      // 🔲 BORDE NORMAL (gris)
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(
+          color: Color.fromARGB(255, 219, 218, 218), // gris como los inputs
+          width: 1,
+        ),
+      ),
+
+      // 🟢 BORDE CUANDO SE SELECCIONA / FOCO
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(
+          color: const Color.fromARGB(255, 219, 218, 218), // verde claro
+
+          width: 1,
+        ),
+      ),
+
+      // ❌ Quitamos borde feo por defecto
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+    );
+  }
+
+  Widget _genderButton(String text, String emoji) {
+    final selected = selectedGender == text;
+
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() => selectedGender = text);
+          _autoCalculate();
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            color: selected
+                ? const Color.fromARGB(255, 231, 255, 246)
+                : const Color.fromARGB(255, 248, 244, 244),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? primaryGreen : const Color(0xFFE6E6E6),
+              width: 2,
+            ),
+          ),
+          child: Column(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(height: 4),
               Text(
-                _bmi!.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF00C6A7),
+                text,
+                style: TextStyle(
+                  color: selected
+                      ? Colors.black
+                      : const Color.fromARGB(
+                          255,
+                          75,
+                          75,
+                          75,
+                        ), // ✅ gris más claro cuando NO
+                  fontWeight: FontWeight.normal,
                 ),
               ),
-              const SizedBox(width: 16),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ================= RECOMENDACIÓN (más estrecha) =================
+
+  Widget _recommendationCard() {
+    // ✅ ancho más pequeño horizontal (no ocupa toda la pantalla)
+    return FractionallySizedBox(
+      widthFactor: 0.92, // 👈 ajusta: 0.88 / 0.90 / 0.92
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: recoBg, // ✅ #EFF6FF
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: recoBorder, width: 1.2),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: const [
+            Text(
+              "💡",
+              style: TextStyle(fontSize: 22, color: emojiGrey), // ✅ emoji gris
+            ),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                "Estos datos nos ayudan a calcular tus necesidades calóricas y recomendarte recetas adecuadas para ti.",
+                style: TextStyle(
+                  fontSize: 13.5,
+                  height: 1.35,
+                  color: Color.fromARGB(255, 71, 108, 220), // ✅ #1B44BF
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ================= RESULTS =================
+
+  Widget _bmiCard() {
+    final category = _bmiCategory(_bmi!);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color.fromARGB(255, 238, 253, 247),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// ⬅️ TEXTO + NÚMERO
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      category,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                    const Text(
+                      "Tu Índice de Masa Corporal\n(IMC)",
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: Color(0xFF5A5565),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 10),
                     Text(
-                      isHealthy
-                          ? "Tu IMC indica un peso saludable. ¡Sigue así!"
-                          : "Tu IMC indica que deberías revisarlo con un profesional.",
-                      style: const TextStyle(fontSize: 13),
+                      _bmi!.toStringAsFixed(1),
+                      style: const TextStyle(
+                        fontSize: 35,
+                        fontWeight: FontWeight.normal,
+                        color: primaryGreen,
+                      ),
                     ),
                   ],
                 ),
               ),
+
+              /// ➡️ EMOJI GRANDE PEGADO AL BORDE
+              const SizedBox(width: 8),
+              const Text(
+                "💪",
+                style: TextStyle(fontSize: 52, color: emojiGrey),
+              ),
             ],
+          ),
+
+          const SizedBox(height: 12),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.9),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(top: 4),
+                  decoration: const BoxDecoration(
+                    color: Color.fromARGB(255, 50, 196, 142),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        category == "Peso normal"
+                            ? "Peso normal (18.5 - 24.9)"
+                            : category,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w400,
+                          color: Color.fromARGB(255, 52, 51, 51),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        category == "Peso normal"
+                            ? "Tu IMC indica un peso saludable.\n¡Sigue así! 🎉"
+                            : "Tu IMC indica $category.\nTe recomendamos consultar con un profesional.",
+                        style: const TextStyle(
+                          fontSize: 12.8,
+                          height: 1.25,
+                          color: inputGreyText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -420,40 +595,53 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
   Widget _caloriesCard() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Colors.black12, blurRadius: 6, offset: Offset(0, 4)),
-        ],
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [BoxShadow(color: Colors.black12, blurRadius: 6)],
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Calorías recomendadas",
-            style: TextStyle(fontSize: 14, color: Colors.black54),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: softGreen,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.local_fire_department, color: primaryGreen),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Text(
-                _calories!.toStringAsFixed(0),
-                style: const TextStyle(
-                  fontSize: 36,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF00C6A7),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Calorías recomendadas",
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
                 ),
-              ),
-              const SizedBox(width: 16),
-              const Expanded(
-                child: Text(
+                const SizedBox(height: 6),
+                Text(
+                  "${_calories!.toStringAsFixed(0)} kcal/día",
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.normal,
+                    color: primaryGreen,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
                   "Basado en tu edad, peso, altura y nivel de actividad física",
-                  style: TextStyle(fontSize: 13),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.25,
+                    color: inputGreyText, // ✅ gris suave
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

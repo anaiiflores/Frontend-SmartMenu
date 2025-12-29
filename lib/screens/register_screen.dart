@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const Color primaryGreen = Color.fromARGB(255, 11, 153, 101);
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -13,6 +15,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _passwordCtrl = TextEditingController();
   final TextEditingController _confirmPasswordCtrl = TextEditingController();
+
+  bool _passwordVisible = false;
+  bool _confirmPasswordVisible = false;
 
   bool termsAccepted = false;
   bool _submitted = false;
@@ -29,6 +34,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _passwordCtrl.dispose();
     _confirmPasswordCtrl.dispose();
     super.dispose();
+  }
+
+  //añadimos un voleano si son iguales. para validar las contraseñas y añadir el tick verde de que son iguales las dos.
+  bool get _passwordsMatch {
+    return _passwordCtrl.text.isNotEmpty &&
+        _passwordCtrl.text == _confirmPasswordCtrl.text;
   }
 
   Future<void> _saveData() async {
@@ -86,9 +97,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (!hasError) {
       _saveData();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text("Registro exitoso")));
       Navigator.pushNamed(context, '/personal_data');
     }
   }
@@ -167,21 +175,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             "Nombre de usuario",
                             _usernameCtrl,
                             _usernameError,
-                            Icons.person,
+                            Icons.person_2_outlined,
                           ),
                           const SizedBox(height: 15),
                           _inputField(
                             "Correo electrónico",
                             _emailCtrl,
                             _emailError,
-                            Icons.email,
+                            Icons.email_outlined,
                           ),
                           const SizedBox(height: 15),
                           _inputField(
                             "Contraseña",
                             _passwordCtrl,
                             _passwordError,
-                            Icons.lock,
+                            Icons.lock_outline,
                             isPassword: true,
                           ),
                           const SizedBox(height: 15),
@@ -189,7 +197,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             "Confirmar contraseña",
                             _confirmPasswordCtrl,
                             _confirmPasswordError,
-                            Icons.lock,
+                            Icons.lock_outline,
                             isPassword: true,
                           ),
                           const SizedBox(height: 15),
@@ -215,11 +223,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         style: TextStyle(
                                           color: Color.fromARGB(
                                             255,
-                                            3,
-                                            140,
-                                            90,
+                                            12,
+                                            165,
+                                            109,
                                           ),
-                                          fontWeight: FontWeight.bold,
+                                          fontWeight: FontWeight.normal,
                                         ),
                                       ),
                                       TextSpan(text: " y la "),
@@ -228,11 +236,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                         style: TextStyle(
                                           color: Color.fromARGB(
                                             255,
-                                            11,
-                                            153,
-                                            101,
+                                            12,
+                                            165,
+                                            109,
                                           ),
-                                          fontWeight: FontWeight.bold,
+                                          fontWeight: FontWeight.normal,
                                         ),
                                       ),
                                     ],
@@ -280,7 +288,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     children: [
                       TextSpan(
                         text: "¿Ya tienes cuenta? ",
-                        style: TextStyle(color: Colors.black),
+                        style: TextStyle(
+                          color: Color.fromARGB(255, 107, 101, 101),
+                        ),
                       ),
                       TextSpan(
                         text: "Inicia sesión",
@@ -308,16 +318,75 @@ class _RegisterScreenState extends State<RegisterScreen> {
     IconData icon, {
     bool isPassword = false,
   }) {
+    bool isConfirmPassword = label.contains("Confirmar");
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         TextField(
           controller: ctrl,
-          obscureText: isPassword,
+          obscureText: isPassword
+              ? !(label.contains("Confirmar")
+                    ? _confirmPasswordVisible
+                    : _passwordVisible)
+              : false,
+          onChanged: (_) {
+            if (isPassword) {
+              setState(() {}); // actualiza ticks en tiempo real
+            }
+          },
           decoration: InputDecoration(
             labelText: label,
             prefixIcon: Icon(icon, color: Colors.grey),
+
+            suffixIcon: isPassword
+                ? (_passwordsMatch
+                      ? const Icon(
+                          Icons.check,
+                          color: Color.fromARGB(255, 44, 176, 128),
+                        )
+                      : IconButton(
+                          icon: Icon(
+                            (label.contains("Confirmar")
+                                    ? _confirmPasswordVisible
+                                    : _passwordVisible)
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                            color: Colors.grey,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (label.contains("Confirmar")) {
+                                _confirmPasswordVisible =
+                                    !_confirmPasswordVisible;
+                              } else {
+                                _passwordVisible = !_passwordVisible;
+                              }
+                            });
+                          },
+                        ))
+                : null,
+
+            floatingLabelStyle: const TextStyle(
+              color: Color.fromARGB(255, 11, 153, 101),
+              fontWeight: FontWeight.w500,
+            ),
+
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(
+                color: Color.fromARGB(255, 23, 183, 124),
+                width: 2,
+              ),
+            ),
+
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.grey),
+            ),
+
             filled: true,
+
             fillColor: Colors.white,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),

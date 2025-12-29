@@ -67,6 +67,9 @@ flutter:
     - settings_ico.png
     - cubiertosbien.png
     - logobien2.png
+    - google.png
+    - imgIndividual.png
+    - imgFamiliar.png
     - .env
 
   # The following line ensures that the Material Icons font is
