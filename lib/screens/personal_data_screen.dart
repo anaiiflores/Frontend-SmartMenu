@@ -4,14 +4,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 const Color primaryGreen = Color.fromARGB(255, 11, 153, 101);
 const Color softGreen = Color.fromARGB(255, 220, 245, 236);
 
-// 🎨 Colores que pediste
-const Color inputGreyText = Color(0xFF5A5565); // labels / textos suaves
-const Color emojiGrey = Color(0xFFC9CDD5); // emojis en gris
-const Color recoTextBlue = Color(0xFF1B44BF); // texto recomendación
-const Color recoBg = Color(0xFFEFF6FF); // fondo recomendación
-const Color recoBorder = Color(
-  0xFFBFD7FF,
-); // borde (lo dejo similar al que ya usabas)
+// 🎨 Colores
+const Color inputGreyText = Color(0xFF5A5565);
+const Color emojiGrey = Color(0xFFC9CDD5);
+const Color recoTextBlue = Color(0xFF1B44BF);
+const Color recoBg = Color(0xFFEFF6FF);
+const Color recoBorder = Color(0xFFBFD7FF);
 
 class PersonalDataScreen extends StatefulWidget {
   const PersonalDataScreen({super.key});
@@ -128,13 +126,6 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     return "Obesidad";
   }
 
-  Color _bmiColor(double bmi) {
-    if (bmi < 18.5) return Colors.orange;
-    if (bmi < 25) return primaryGreen;
-    if (bmi < 30) return Colors.deepOrange;
-    return Colors.red;
-  }
-
   @override
   Widget build(BuildContext context) {
     final bool showResults = _bmi != null && _calories != null;
@@ -142,58 +133,65 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFE8F9F5),
 
-      /// 🔝 CABECERA GRANDE (igual)
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(130),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: primaryGreen,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(40),
-              bottomRight: Radius.circular(40),
-            ),
-          ),
-          child: const SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(left: 24, top: 30),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Tus datos personales",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    "Para personalizar tu experiencia",
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-
-      /// ✅ sin padding global para controlar mejor la parte de arriba
+      // ✅ SIN APPBAR -> ahora TODO hace scroll
       body: SingleChildScrollView(
         child: Column(
           children: [
-            const SizedBox(height: 8),
+            // ================== CABECERA + TARJETA AZUL SUPERPUESTA ==================
+            Stack(
+              clipBehavior:
+                  Clip.none, // ✅ permite que la tarjeta “salga” del verde
+              children: [
+                // CABECERA VERDE (se mueve con el scroll)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.only(
+                    left: 24,
+                    right: 24,
+                    top: 60,
+                    bottom: 36,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: primaryGreen,
+                    borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(40),
+                      bottomRight: Radius.circular(40),
+                    ),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "Tus datos personales",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text(
+                        "Para personalizar tu experiencia",
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
 
-            /// ✅ MENSAJE SOLO 1 VEZ ARRIBA (más estrecho)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: _recommendationCard(),
+                // TARJETA AZUL “encima” del verde
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: -58, // ✅ sube y tapa el verde (ajusta -20/-30/-35)
+                  child: _recommendationCard(fullWidth: true),
+                ),
+              ],
             ),
 
-            const SizedBox(height: 14),
+            // Este espacio compensa el "bottom:-28" para que no se monte con el siguiente contenido
+            const SizedBox(height: 75),
 
-            /// ✅ FORM
+            // ================== FORM ==================
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: _formCard(),
@@ -201,7 +199,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
 
             const SizedBox(height: 20),
 
-            /// ✅ RESULTADOS (ocupan todo el ancho disponible del contenido)
+            // ================== RESULTADOS ==================
             if (showResults) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -214,7 +212,6 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
               ),
               const SizedBox(height: 25),
 
-              /// ✅ BOTÓN CONTINUAR al final
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: ElevatedButton(
@@ -290,17 +287,13 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
           ),
           const SizedBox(height: 10),
 
-          /// ⬇️ AQUÍ ESTÁ EL CAMBIO
           DropdownButtonFormField<String>(
-            value: activityLevel,
-
-            // 👉 TEXTO SELECCIONADO
+            initialValue: activityLevel,
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w400,
               color: Color(0xFF1A1A1A),
             ),
-
             items: _activityFactors.keys
                 .map(
                   (k) => DropdownMenuItem<String>(
@@ -310,13 +303,12 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w400,
-                        color: Color.fromARGB(255, 66, 66, 66), // gris suave
+                        color: Color.fromARGB(255, 66, 66, 66),
                       ),
                     ),
                   ),
                 )
                 .toList(),
-
             decoration: _dropdownStyle(),
             onChanged: (v) {
               if (v == null) return;
@@ -339,20 +331,15 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
       controller: ctrl,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       style: const TextStyle(
-        color: Color.fromARGB(
-          255,
-          66,
-          66,
-          66,
-        ), // ✅ letras dentro (input) negras
+        color: Color.fromARGB(255, 66, 66, 66),
         fontWeight: FontWeight.w400,
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: inputGreyText), // ✅ gris suave
+        labelStyle: const TextStyle(color: inputGreyText),
         suffixText: suffix,
-        suffixStyle: const TextStyle(color: inputGreyText), // ✅ gris suave
-        prefixIcon: Icon(icon, color: inputGreyText), // ✅ icono gris suave
+        suffixStyle: const TextStyle(color: inputGreyText),
+        prefixIcon: Icon(icon, color: inputGreyText),
         floatingLabelStyle: const TextStyle(color: primaryGreen),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -372,27 +359,20 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     return InputDecoration(
       filled: true,
       fillColor: Colors.white,
-
-      // 🔲 BORDE NORMAL (gris)
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(
-          color: Color.fromARGB(255, 219, 218, 218), // gris como los inputs
+          color: Color.fromARGB(255, 219, 218, 218),
           width: 1,
         ),
       ),
-
-      // 🟢 BORDE CUANDO SE SELECCIONA / FOCO
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(
-          color: const Color.fromARGB(255, 219, 218, 218), // verde claro
-
+        borderSide: const BorderSide(
+          color: Color.fromARGB(255, 219, 218, 218),
           width: 1,
         ),
       ),
-
-      // ❌ Quitamos borde feo por defecto
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
@@ -427,12 +407,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                 style: TextStyle(
                   color: selected
                       ? Colors.black
-                      : const Color.fromARGB(
-                          255,
-                          75,
-                          75,
-                          75,
-                        ), // ✅ gris más claro cuando NO
+                      : const Color.fromARGB(255, 75, 75, 75),
                   fontWeight: FontWeight.normal,
                 ),
               ),
@@ -443,46 +418,48 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
     );
   }
 
-  // ================= RECOMENDACIÓN (más estrecha) =================
-
-  Widget _recommendationCard() {
-    // ✅ ancho más pequeño horizontal (no ocupa toda la pantalla)
-    return FractionallySizedBox(
-      widthFactor: 0.92, // 👈 ajusta: 0.88 / 0.90 / 0.92
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: recoBg, // ✅ #EFF6FF
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: recoBorder, width: 1.2),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: const [
-            Text(
-              "💡",
-              style: TextStyle(fontSize: 22, color: emojiGrey), // ✅ emoji gris
-            ),
-            SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                "Estos datos nos ayudan a calcular tus necesidades calóricas y recomendarte recetas adecuadas para ti.",
-                style: TextStyle(
-                  fontSize: 13.5,
-                  height: 1.35,
-                  color: Color.fromARGB(255, 71, 108, 220), // ✅ #1B44BF
-                  fontWeight: FontWeight.w500,
-                ),
+  // ================= RECOMENDACIÓN =================
+  Widget _recommendationCard({bool fullWidth = false}) {
+    final card = Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: recoBg,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: recoBorder, width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color.fromARGB(18, 0, 0, 0),
+            blurRadius: 10,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          Text("💡", style: TextStyle(fontSize: 22)),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              "Estos datos nos ayudan a calcular tus necesidades calóricas y recomendarte recetas adecuadas para ti.",
+              style: TextStyle(
+                fontSize: 13.5,
+                height: 1.35,
+                color: Color.fromARGB(255, 71, 108, 220),
+                fontWeight: FontWeight.w500,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+
+    if (fullWidth) return card;
+
+    return FractionallySizedBox(widthFactor: 0.92, child: card);
   }
 
   // ================= RESULTS =================
-
   Widget _bmiCard() {
     final category = _bmiCategory(_bmi!);
 
@@ -500,7 +477,6 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              /// ⬅️ TEXTO + NÚMERO
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,16 +501,10 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                   ],
                 ),
               ),
-
-              /// ➡️ EMOJI GRANDE PEGADO AL BORDE
               const SizedBox(width: 8),
-              const Text(
-                "💪",
-                style: TextStyle(fontSize: 52, color: emojiGrey),
-              ),
+              const Text("💪", style: TextStyle(fontSize: 52)),
             ],
           ),
-
           const SizedBox(height: 12),
           Container(
             width: double.infinity,
@@ -637,7 +607,7 @@ class _PersonalDataScreenState extends State<PersonalDataScreen> {
                   style: TextStyle(
                     fontSize: 12.5,
                     height: 1.25,
-                    color: inputGreyText, // ✅ gris suave
+                    color: inputGreyText,
                   ),
                 ),
               ],

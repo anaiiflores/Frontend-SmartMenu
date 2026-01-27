@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 const Color primaryGreen = Color.fromARGB(255, 11, 153, 101);
 

@@ -43,161 +43,194 @@ class _SearchRecipeScreenState extends State<SearchRecipeScreen> {
     return Scaffold(
       backgroundColor: screenBg,
 
-      // CABECERA estilo “Plan Semanal”, sin back
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(130),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: primaryGreen,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(40),
-              bottomRight: Radius.circular(40),
+      // ✅ SIN APPBAR: header idéntico al Home
+      body: Column(
+        children: [
+          // ================= Header verde (MISMO que Home) =================
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            decoration: const BoxDecoration(
+              color: primaryGreen,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(26),
+                bottomRight: Radius.circular(26),
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 22, right: 22, top: 26),
-              child: Column(
+            child: SafeArea(
+              bottom: false,
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    "Buscar Recetas",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w600,
-                      height: 1.05,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          "Buscar recetas 🍽️",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          "Basado en tus ingredientes",
+                          style: TextStyle(
+                            color: Color.fromARGB(190, 255, 255, 255),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  SizedBox(height: 6),
-                  Text(
-                    "Basado en tus ingredientes",
-                    style: TextStyle(color: Colors.white70, fontSize: 14.5),
+
+                  // circulito derecha como Home
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.search_rounded,
+                        color: primaryGreen,
+                        size: 22,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _scanAICard(),
-            const SizedBox(height: 14),
-            _addCustomRecipeCard(),
-            const SizedBox(height: 18),
+          // ================= Contenido scroll =================
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _scanAICard(),
+                  const SizedBox(height: 14),
+                  _addCustomRecipeCard(),
+                  const SizedBox(height: 18),
 
-            // Ingredientes disponibles + Editar
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    "Ingredientes disponibles",
+                  // Ingredientes disponibles + Editar
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "Ingredientes disponibles",
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: textDark,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          // aquí puedes ir a pantalla de editar ingredientes
+                        },
+                        child: const Text(
+                          "Editar",
+                          style: TextStyle(
+                            color: primaryGreen,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: ingredients.map((ing) {
+                      return _ingredientChip(
+                        label: ing.name,
+                        emoji: ing.emoji,
+                        selected: ing.selected,
+                        onTap: () {
+                          setState(() => ing.selected = !ing.selected);
+                        },
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  // Filtros (Rápidas/Elaboradas/Postres/Favoritos)
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: filters.map((f) {
+                      final bool isSel = selectedFilter == f;
+                      return _filterPill(
+                        text: f,
+                        selected: isSel,
+                        onTap: () => setState(() => selectedFilter = f),
+                        icon: _filterIcon(f),
+                      );
+                    }).toList(),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  const Text(
+                    "Recetas sugeridas",
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                       color: textDark,
                     ),
                   ),
-                ),
-                TextButton(
-                  onPressed: () {
-                    // aquí puedes ir a pantalla de editar ingredientes
-                  },
-                  child: const Text(
-                    "Editar",
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  const SizedBox(height: 10),
+
+                  _recipeCard(
+                    iconEmoji: "🍳",
+                    title: "Huevos\nRancheros",
+                    level: "Fácil",
+                    time: "15 min",
+                    kcal: "320 kcal",
+                    match: "95% match",
+                    matchColor: const Color(0xFFDDF7EE),
+                    missing: null,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: ingredients.map((ing) {
-                return _ingredientChip(
-                  label: ing.name,
-                  emoji: ing.emoji,
-                  selected: ing.selected,
-                  onTap: () {
-                    setState(() => ing.selected = !ing.selected);
-                  },
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: 18),
-
-            // Filtros (Rápidas/Elaboradas/Postres/Favoritos)
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: filters.map((f) {
-                final bool isSel = selectedFilter == f;
-                return _filterPill(
-                  text: f,
-                  selected: isSel,
-                  onTap: () => setState(() => selectedFilter = f),
-                  icon: _filterIcon(f),
-                );
-              }).toList(),
-            ),
-
-            const SizedBox(height: 18),
-
-            const Text(
-              "Recetas sugeridas",
-              style: TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
-                color: textDark,
+                  const SizedBox(height: 12),
+                  _recipeCard(
+                    iconEmoji: "🥘",
+                    title: "Tortilla Española",
+                    level: "Media",
+                    time: "25 min",
+                    kcal: "280 kcal",
+                    match: "80% match",
+                    matchColor: const Color(0xFFEAF3FF),
+                    missing: "Te falta: Patatas",
+                  ),
+                  const SizedBox(height: 12),
+                  _recipeCard(
+                    iconEmoji: "🍅",
+                    title: "Salsa de\nTomate",
+                    level: "Fácil",
+                    time: "30 min",
+                    kcal: "120 kcal",
+                    match: "100% match",
+                    matchColor: const Color(0xFFDDF7EE),
+                    missing: null,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 10),
-
-            _recipeCard(
-              iconEmoji: "🍳",
-              title: "Huevos\nRancheros",
-              level: "Fácil",
-              time: "15 min",
-              kcal: "320 kcal",
-              match: "95% match",
-              matchColor: const Color(0xFFDDF7EE),
-              missing: null,
-            ),
-            const SizedBox(height: 12),
-            _recipeCard(
-              iconEmoji: "🥘",
-              title: "Tortilla Española",
-              level: "Media",
-              time: "25 min",
-              kcal: "280 kcal",
-              match: "80% match",
-              matchColor: const Color(0xFFEAF3FF),
-              missing: "Te falta: Patatas",
-            ),
-            const SizedBox(height: 12),
-            _recipeCard(
-              iconEmoji: "🍅",
-              title: "Salsa de\nTomate",
-              level: "Fácil",
-              time: "30 min",
-              kcal: "120 kcal",
-              match: "100% match",
-              matchColor: const Color(0xFFDDF7EE),
-              missing: null,
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -234,7 +267,6 @@ class _SearchRecipeScreenState extends State<SearchRecipeScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Zona “toca para escanear”
           GestureDetector(
             onTap: () {
               // abrir cámara / picker
@@ -245,11 +277,7 @@ class _SearchRecipeScreenState extends State<SearchRecipeScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF2F4F7),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFC9CDD5),
-                  width: 1.2,
-                  style: BorderStyle.solid,
-                ),
+                border: Border.all(color: const Color(0xFFC9CDD5), width: 1.2),
               ),
               child: Center(
                 child: Column(
@@ -450,7 +478,6 @@ class _SearchRecipeScreenState extends State<SearchRecipeScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // iconito
           Container(
             width: 44,
             height: 44,

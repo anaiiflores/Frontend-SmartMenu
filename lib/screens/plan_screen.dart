@@ -35,7 +35,6 @@ class _PlanScreenState extends State<PlanScreen> {
       borderColor: Color(0xFFFFC17A),
       bgColor: Color(0xFFFFF6E9),
       tagColor: Color(0xFFFF8A00),
-      // Si tienes asset, úsalo. Si no, puedes borrar y usar Icon.
       asset: "breakfast.png",
     ),
     _MealItem(
@@ -80,118 +79,148 @@ class _PlanScreenState extends State<PlanScreen> {
     return Scaffold(
       backgroundColor: screenBg,
 
-      // ✅ CABECERA estilo pantallas anteriores (sin back)
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(130),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: primaryGreen,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(40),
-              bottomRight: Radius.circular(40),
+      // ✅ SIN APPBAR: usamos header idéntico al Home
+      body: Column(
+        children: [
+          // ================= Header verde (MISMO que Home) =================
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            decoration: const BoxDecoration(
+              color: primaryGreen,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(26),
+                bottomRight: Radius.circular(26),
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.only(left: 24, top: 30, right: 24),
-              child: Column(
+            child: SafeArea(
+              bottom: false,
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    "Plan Semanal",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Plan semanal 📅",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          monthLabel,
+                          style: const TextStyle(
+                            color: Color.fromARGB(190, 255, 255, 255),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    monthLabel,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
+
+                  // (opcional) circulito a la derecha como Home
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.calendar_month_rounded,
+                        color: primaryGreen,
+                        size: 22,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
-      ),
 
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _summaryCard(
-              dayName: selected.dayName,
-              dayNumber: selected.dayNumber,
-              monthShort: "Oct",
-              mealsCount: totalMeals,
-              totalKcal: totalKcal,
-            ),
-            const SizedBox(height: 16),
-
-            _daysGrid(),
-            const SizedBox(height: 18),
-
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  "Comidas planeadas",
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A1A1A),
+          // ================= Contenido scroll =================
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _summaryCard(
+                    dayName: selected.dayName,
+                    dayNumber: selected.dayNumber,
+                    monthShort: "Oct",
+                    mealsCount: totalMeals,
+                    totalKcal: totalKcal,
                   ),
-                ),
-                TextButton(
-                  onPressed: () {},
-                  child: const Text(
-                    "Ver detalles",
-                    style: TextStyle(
-                      color: primaryGreen,
-                      fontWeight: FontWeight.w500,
+                  const SizedBox(height: 16),
+
+                  _daysGrid(),
+                  const SizedBox(height: 18),
+
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        "Comidas planeadas",
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A1A1A),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {},
+                        child: const Text(
+                          "Ver detalles",
+                          style: TextStyle(
+                            color: primaryGreen,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 6),
+
+                  ...meals.map(
+                    (m) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _mealCard(m),
                     ),
                   ),
-                ),
-              ],
-            ),
 
-            const SizedBox(height: 6),
+                  const SizedBox(height: 10),
 
-            ...meals.map(
-              (m) => Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _mealCard(m),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _bottomActionButton(
+                          text: "Receta\nguardada",
+                          onTap: () {},
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _bottomActionButton(
+                          text: "Nueva\nreceta",
+                          onTap: () {},
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _bottomActionButton(
-                    text: "Receta\nguardada",
-                    onTap: () {},
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _bottomActionButton(
-                    text: "Nueva\nreceta",
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -312,7 +341,6 @@ class _PlanScreenState extends State<PlanScreen> {
           ),
           const SizedBox(width: 14),
 
-          // icono calendario + "4 comidas"
           Column(
             children: [
               Container(
@@ -423,7 +451,6 @@ class _PlanScreenState extends State<PlanScreen> {
       ),
       child: Row(
         children: [
-          // Imagen comida
           Container(
             width: 44,
             height: 44,

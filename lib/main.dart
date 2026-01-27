@@ -17,6 +17,8 @@ void main() {
 }
 
 class SmartMenuApp extends StatelessWidget {
+  const SmartMenuApp({super.key});
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(

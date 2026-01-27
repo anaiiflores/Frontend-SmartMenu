@@ -50,196 +50,236 @@ class _ShopScreenState extends State<ShopScreen> {
 
     return Scaffold(
       backgroundColor: screenBg,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(130),
-        child: Container(
-          decoration: const BoxDecoration(
-            color: primaryGreen,
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(40),
-              bottomRight: Radius.circular(40),
-            ),
-          ),
-          child: const SafeArea(
-            child: Padding(
-              padding: EdgeInsets.only(left: 24, right: 24, top: 26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Lista de\nCompra",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
-                      height: 1.05,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    "Para tu plan semanal",
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                    ),
-                  ),
-                ],
+
+      // ✅ SIN APPBAR: header idéntico al Home/Search (mismo tamaño/estilo)
+      body: Column(
+        children: [
+          // ================= Header verde (MISMO que Home) =================
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+            decoration: const BoxDecoration(
+              color: primaryGreen,
+              borderRadius: BorderRadius.only(
+                bottomLeft: Radius.circular(26),
+                bottomRight: Radius.circular(26),
               ),
             ),
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(22, 18, 22, 120),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _progressCard(
-              done: doneItems,
-              total: totalItems,
-              remaining: remaining,
-              progress: progress,
-            ),
-            const SizedBox(height: 14),
-
-            // Botón "Añadir extras"
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.add, color: Colors.white),
-                label: const Text(
-                  "Añadir extras",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: primaryGreen,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 18),
-
-            ...sections.entries.map((entry) {
-              final pending = entry.value.where((e) => !e.done).length;
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: _section(
-                  title: entry.key,
-                  pending: pending,
-                  items: entry.value,
-                ),
-              );
-            }),
-
-            const SizedBox(height: 10),
-
-            // Extras (como la imagen)
-            Row(
-              children: const [
-                Text(
-                  "✨  Extras",
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF1A1A1A),
-                  ),
-                ),
-                Spacer(),
-                Text(
-                  "Artículos adicionales",
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: textGrey,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.65),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: const Color(0xFFC9CDD5),
-                  width: 1.2,
-                  style: BorderStyle.solid,
-                ),
-              ),
-              child: Column(
-                children: const [
-                  SizedBox(height: 4),
-                  Icon(Icons.shopping_cart_outlined, color: Color(0xFFC9CDD5)),
-                  SizedBox(height: 10),
-                  Text(
-                    "Sin extras añadidos",
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w500,
-                      color: textGrey,
-                    ),
-                  ),
-                  SizedBox(height: 6),
-                  Text(
-                    "Usa el botón \"Añadir extras\" para incluir\nartículos adicionales",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      height: 1.25,
-                      fontWeight: FontWeight.w400,
-                      color: textGrey,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            // Tip azul
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEFF6FF),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFBFD7FF), width: 1.2),
-              ),
+            child: SafeArea(
+              bottom: false,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text("💡", style: TextStyle(fontSize: 18)),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      "Tip de compra\nOrganiza tu ruta por el supermercado\nsiguiendo el orden de las categorías",
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        height: 1.25,
-                        color: Color(0xFF1B44BF),
-                        fontWeight: FontWeight.w500,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "Lista de compra 🛒",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            height: 1.1,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          "Para tu plan semanal",
+                          style: TextStyle(
+                            color: Color.fromARGB(190, 255, 255, 255),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // circulito derecha como Home
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.shopping_cart_outlined,
+                        color: primaryGreen,
+                        size: 22,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+
+          // ================= Contenido scrolleable =================
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _progressCard(
+                    done: doneItems,
+                    total: totalItems,
+                    remaining: remaining,
+                    progress: progress,
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Botón "Añadir extras"
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.add, color: Colors.white),
+                      label: const Text(
+                        "Añadir extras",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryGreen,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+
+                  ...sections.entries.map((entry) {
+                    final pending = entry.value.where((e) => !e.done).length;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _section(
+                        title: entry.key,
+                        pending: pending,
+                        items: entry.value,
+                      ),
+                    );
+                  }),
+
+                  const SizedBox(height: 10),
+
+                  // Extras
+                  Row(
+                    children: const [
+                      Text(
+                        "✨  Extras",
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF1A1A1A),
+                        ),
+                      ),
+                      Spacer(),
+                      Text(
+                        "Artículos adicionales",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 18,
+                      horizontal: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.65),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFC9CDD5),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Column(
+                      children: const [
+                        SizedBox(height: 4),
+                        Icon(
+                          Icons.shopping_cart_outlined,
+                          color: Color(0xFFC9CDD5),
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          "Sin extras añadidos",
+                          style: TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w500,
+                            color: textGrey,
+                          ),
+                        ),
+                        SizedBox(height: 6),
+                        Text(
+                          "Usa el botón \"Añadir extras\" para incluir\nartículos adicionales",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.25,
+                            fontWeight: FontWeight.w400,
+                            color: textGrey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Tip azul
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEFF6FF),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: const Color(0xFFBFD7FF),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text("💡", style: TextStyle(fontSize: 18)),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            "Tip de compra\nOrganiza tu ruta por el supermercado\nsiguiendo el orden de las categorías",
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              height: 1.25,
+                              color: Color(0xFF1B44BF),
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -320,18 +360,13 @@ class _ShopScreenState extends State<ShopScreen> {
                 ),
               ),
               const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    "$remaining restantes",
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: textGrey,
-                    ),
-                  ),
-                ],
+              Text(
+                "$remaining restantes",
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400,
+                  color: textGrey,
+                ),
               ),
             ],
           ),
@@ -389,7 +424,7 @@ class _ShopScreenState extends State<ShopScreen> {
           ],
         ),
         const SizedBox(height: 10),
-        ...items.map((it) => _itemTile(it)).toList(),
+        ...items.map((it) => _itemTile(it)),
       ],
     );
   }
@@ -422,9 +457,7 @@ class _ShopScreenState extends State<ShopScreen> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () {
-              setState(() => item.done = !item.done);
-            },
+            onTap: () => setState(() => item.done = !item.done),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               width: 24,
@@ -473,7 +506,6 @@ class _ShopScreenState extends State<ShopScreen> {
 
 class _ShopItem {
   _ShopItem({required this.name, required this.emoji, this.done = false});
-
   final String name;
   final String emoji;
   bool done;
